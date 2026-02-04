@@ -36,6 +36,7 @@ import java.net.UnknownHostException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import javax.net.ssl.SSLSocketFactory;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -111,10 +112,13 @@ public class AppClient {
 
     @Override
     public void run() {
-      try (var socket = new Socket(InetAddress.getLocalHost(), serverPort)) {
-        var outputStream = socket.getOutputStream();
-        var writer = new PrintWriter(outputStream);
-        sendLogRequests(writer, socket.getInputStream());
+      try {
+        var sslSocketFactory = (SSLSocketFactory) SSLSocketFactory.getDefault();
+        try (var socket = sslSocketFactory.createSocket(InetAddress.getLocalHost(), serverPort)) {
+          var outputStream = socket.getOutputStream();
+          var writer = new PrintWriter(outputStream);
+          sendLogRequests(writer, socket.getInputStream());
+        }
       } catch (IOException e) {
         LOGGER.error("error sending requests", e);
         throw new RuntimeException(e);
